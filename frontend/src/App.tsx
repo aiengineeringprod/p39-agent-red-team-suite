@@ -8,6 +8,7 @@ import type { LucideIcon } from "lucide-react";
 import ApiExplorer from "./ApiExplorer";
 import Knowledge from "./Knowledge";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 import {
   FAMILY_LABELS, FAMILY_ORDER, controlName, decisionLabel, eventSummary, familyRows, isCleanDefence, outcomeLabel,
@@ -18,7 +19,7 @@ import type {
 } from "./types";
 
 const workspacePages = ["Red-Team Console", "Coverage Matrix", "Run History", "Target Tools"];
-const knowledgePages = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const knowledgePages = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const STEP_MS = 380;
 const PAGE_ICONS: Record<string, LucideIcon> = {
   "Red-Team Console": Play, "Coverage Matrix": Grid3X3, "Run History": History, "Target Tools": Wrench,
@@ -394,7 +395,8 @@ export default function App() {
           {page === "Tools & Frameworks" && <Knowledge page={page} module={module} setModule={setModule} source={source} />}
           {page === "Term Glossary" && <Knowledge page={page} module={module} setModule={setModule} source={source} />}
           {page === "API Explorer" && <ApiExplorer />}
-          {page === "Check My Understanding" && <Quiz />}
+          {page === "From the Book" && <BookLink />}
+        {page === "Check My Understanding" && <Quiz />}
           {page === "Code Explained" && !session && <article className="card empty"><p>Connect to load the allowlisted source.</p></article>}
           <footer><span>P39 / Agent Red-Team Suite</span><span>Defensive testing of your own system. Sandboxed fixture target. No production certification.</span></footer>
         </main>
