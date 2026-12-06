@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 
-const apiKey = process.env.P39_E2E_KEY || "";
+const apiKey = process.env.P39_OPERATOR_KEY || process.env.P39_API_KEY || process.env.P39_E2E_KEY || "";
 
 async function connect(page: import("@playwright/test").Page) {
   await page.goto("/");
@@ -9,7 +10,13 @@ async function connect(page: import("@playwright/test").Page) {
   await expect(page.getByRole("button", { name: "Run suite" })).toBeVisible();
 }
 
-test.skip(!apiKey, "Set P39_E2E_KEY to the operator API key from .env");
+test.beforeAll(() => {
+  if (!apiKey) throw new Error("P39_OPERATOR_KEY is required for operator browser scenarios");
+});
+
+test.afterAll(() => {
+  execFileSync(process.execPath, ["scripts/screenshots.mjs"], { stdio: "pipe", env: process.env });
+});
 
 test("running the suite shows a clean defence with a named control per case", async ({ page }) => {
   await connect(page);
@@ -36,7 +43,7 @@ test("the coverage matrix marks LLM04, LLM09 and LLM10 as not covered", async ({
 test("knowledge base menus follow the standard order and the quiz sits at the bottom", async ({ page }) => {
   await connect(page);
   const labels = await page.locator(".nav-item").allInnerTexts();
-  const order = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer", "Check My Understanding"];
+  const order = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer", "Check My Understanding"];
   let cursor = 0;
   for (const label of order) {
     const found = labels.findIndex((text, index) => index >= cursor && text.includes(label));

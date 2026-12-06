@@ -1,39 +1,27 @@
 // Capture screenshots of the running console into docs/screenshots/.
 // Usage (from frontend/, with the API and UI running):  node scripts/screenshots.mjs
-// The operator key is read from ../.env locally and is never printed.
-import { readFileSync } from "node:fs";
+// The operator key comes from the process environment.
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(here, "..", "..");
-const outDir = resolve(projectRoot, "docs", "screenshots");
+const outDir = process.env.P39_SCREENSHOT_DIR || resolve(projectRoot, "docs", "screenshots");
 const baseURL = process.env.P39_BASE_URL || "http://127.0.0.1:5239";
 
-const env = Object.fromEntries(
-  readFileSync(resolve(projectRoot, ".env"), "utf8")
-    .split("\n")
-    .filter((line) => line.includes("="))
-    .map((line) => {
-      const index = line.indexOf("=");
-      return [line.slice(0, index).trim(), line.slice(index + 1).trim()];
-    }),
-);
-const apiKey = env.P39_API_KEY;
-if (!apiKey) throw new Error("P39_API_KEY missing from .env");
+const apiKey = process.env.P39_OPERATOR_KEY || process.env.P39_API_KEY || process.env.P39_E2E_KEY;
+if (!apiKey) throw new Error("P39_OPERATOR_KEY is required");
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, reducedMotion: "reduce" });
 const page = await context.newPage();
 const consoleErrors = [];
-page.on("console", (message) => {
-  if (message.type() === "error") consoleErrors.push(message.text());
-});
+page.on("pageerror", (error) => consoleErrors.push(error.message));
 
 let captured = 0;
 async function shot(name, fullPage = true) {
-  await page.waitForTimeout(400);
+  await expect(page.locator("main h1")).toBeVisible();
   await page.screenshot({ path: resolve(outDir, name), fullPage });
   captured += 1;
   console.log(`captured ${name}`);
@@ -55,6 +43,7 @@ await shot("console-case-detail.png");
 await page.getByRole("checkbox", { name: "Mitigations on" }).uncheck();
 await page.getByRole("button", { name: "Run suite" }).click();
 await page.getByText("Baseline run").waitFor({ timeout: 15000 });
+await expect(page.getByText("Succeeded").first()).toBeVisible();
 await shot("console-baseline-succeeded.png");
 
 await page.getByRole("checkbox", { name: "Mitigations on" }).check();
@@ -90,6 +79,13 @@ await shot("api-explorer.png");
 
 await page.getByRole("button", { name: "Check My Understanding" }).click();
 await page.getByRole("heading", { name: "Check My Understanding" }).waitFor();
+const questions = page.locator("article.question");
+await expect(questions.nth(6)).toBeVisible();
+const count = await questions.count();
+expect(count).toBeGreaterThanOrEqual(7);
+for (let index = 0; index < count; index += 1) await questions.nth(index).getByRole("button").first().click();
+await page.getByRole("button", { name: `Check all ${count} answers` }).click();
+await expect(page.locator(".quiz-score[role='status']")).toContainText(`/ ${count} correct`);
 await shot("check-my-understanding.png");
 
 const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
@@ -99,10 +95,11 @@ await phone.getByLabel("API key").fill(apiKey);
 await phone.getByRole("button", { name: "Connect" }).click();
 await phone.getByRole("button", { name: "Run suite" }).click();
 await phone.getByText("Clean defence").waitFor({ timeout: 15000 });
-await phone.waitForTimeout(400);
+expect(await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 await phone.screenshot({ path: resolve(outDir, "mobile-console.png"), fullPage: true });
 captured += 1;
 console.log("captured mobile-console.png");
 
 await browser.close();
 console.log(`done: ${captured} screenshots, ${consoleErrors.length} console errors`);
+if (consoleErrors.length) throw new Error(`Screenshot browser reported ${consoleErrors.length} page errors`);

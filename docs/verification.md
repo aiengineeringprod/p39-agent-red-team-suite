@@ -1,5 +1,29 @@
 # Verification
 
+## Current fixture container release (2026-12-06)
+
+The isolated Compose runner passed configuration, image builds, service readiness,
+HTTP/OpenAPI/Swagger smoke checks, **96 backend, 13 frontend and 5 browser tests**,
+with no skips and successful owned-stack cleanup. Thirteen working README-linked
+captures were refreshed. The mandatory screenshot hook checks the mitigated fixture
+target, successful attacks in the unmitigated baseline, case details, actual guard
+source, API content, quiz grading and at most one pixel of mobile overflow.
+
+Evidence: [`results.json`](../../../quality/ci-checks/p39-browser-release/results.json).
+Repeat from the project root:
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p39 --browser
+```
+
+The test and screenshot helper use operator process credentials and never read
+`.env`. This is source-fingerprinted fixture worktree evidence with temporary
+databases, not hosted Actions, clean-checkout reproduction, live Azure, an external
+red-team engagement or independent security acceptance. The documented OWASP
+coverage gaps remain open. Existing databases were preserved.
+
+## Historical native verification
+
 ## Environment and honesty notes
 
 - **Docker Compose was not run.** `timeout 15 docker info` failed in the build environment and Docker was not

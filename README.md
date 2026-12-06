@@ -18,9 +18,12 @@ curl -s http://127.0.0.1:5239/health/ready      # via the UI proxy; or use the A
 - Jaeger traces: http://127.0.0.1:16739
 - Tests in containers: `docker compose --profile test run --rm tests` and `docker compose --profile test run --rm ui-tests`
 
-> **Verification status:** in the build environment the Docker engine did not respond (`docker info` failed), so
-> `docker compose config` and `up --build` were **not run**. The stack was verified natively instead
-> (see `docs/verification.md`). Run the commands above to confirm Compose on your machine.
+> **Verification status:** current fixture container evidence and its limits are in
+> [docs/verification.md](docs/verification.md). The earlier native run remains historical evidence.
+
+Screenshot refresh uses `P39_OPERATOR_KEY=<operator key> node scripts/screenshots.mjs`
+from `frontend/`. It never reads `.env`; CI supplies temporary process credentials
+and an isolated screenshot directory.
 
 ## Screenshots
 
@@ -137,12 +140,12 @@ The [Compose CI workflow](.github/workflows/compose-ci.yml) runs on pull request
 pushes to `main`/`master`, and manual dispatch. It builds images, executes backend
 and frontend tests, starts a fresh fixture stack, and checks readiness, OpenAPI
 and Swagger through the UI proxy.
-Browser scenarios are not part of this project's baseline CI gate.
+This project also runs Playwright scenarios; install frontend dependencies and Chromium before running locally.
 
 Run the same checks from this project directory:
 
 ```bash
-python3 .github/scripts/compose_ci.py --project-id p39
+python3 .github/scripts/compose_ci.py --project-id p39 --browser
 ```
 
 CI generates temporary credentials from `.env.example`; it does not read or
